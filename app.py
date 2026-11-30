@@ -12,7 +12,7 @@ SERIES = {
     "cpi_us": "CPIAUCSL",
     "cpi_in": "INDCPIALLMINMEI",
     "rate_us": "IR3TIB01USM156N",
-    "rate_in": "IR3TIB01INM156N",
+    "rate_in": "INDIR3TIB01STM",
 }
 
 @st.cache_data(ttl=86400)
@@ -20,7 +20,10 @@ def load_data():
     series = {}
     for name, series_id in SERIES.items():
         url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-        raw = pd.read_csv(url, parse_dates=[0], index_col=0)
+        try:
+            raw = pd.read_csv(url, parse_dates=[0], index_col=0)
+        except Exception as exc:
+            raise RuntimeError(f"Could not download FRED series {name} ({series_id}). Check the series ID or FRED availability.") from exc
         values = pd.to_numeric(raw.iloc[:, 0], errors="coerce")
         series[name] = values.resample("MS").mean()
     data = pd.DataFrame(series).dropna()
